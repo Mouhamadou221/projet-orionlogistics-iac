@@ -1,0 +1,24 @@
+---
+- name: Créer le dossier des sauvegardes
+  ansible.builtin.file:
+    path: "{{ backup_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Déposer le script de sauvegarde
+  ansible.builtin.template:
+    src: orion-backup.sh.j2
+    dest: /usr/local/bin/orion-backup.sh
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Planifier la sauvegarde quotidienne
+  ansible.builtin.cron:
+    name: Sauvegarde de la base OrionLogistics
+    hour: "{{ backup_hour }}"
+    minute: "{{ backup_minute }}"
+    job: /usr/local/bin/orion-backup.sh
+    state: present

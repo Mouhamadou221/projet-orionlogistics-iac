@@ -1,0 +1,10 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Le mot de passe root est lu dans /root/.my.cnf (déposé par le rôle mariadb).
+set -euo pipefail
+
+fichier="{{ backup_dir }}/{{ db_name }}_$(date +%F_%H%M%S).sql.gz"
+mysqldump --defaults-file=/root/.my.cnf "{{ db_name }}" | gzip > "$fichier"
+
+# Supprimer les sauvegardes trop anciennes
+find "{{ backup_dir }}" -name '*.sql.gz' -mtime +{{ backup_retention_days }} -delete

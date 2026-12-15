@@ -12,6 +12,8 @@
   roles:
     - role: mariadb
       tags: [mariadb, db]
+    - role: backup
+      tags: [backup, db]
 
 - name: Installer les serveurs web et l'application
   hosts: web

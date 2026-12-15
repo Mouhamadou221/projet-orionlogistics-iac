@@ -1,0 +1,5 @@
+---
+backup_dir: /var/backups/orion
+backup_retention_days: 7
+backup_hour: "2"
+backup_minute: "30"

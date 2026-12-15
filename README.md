@@ -356,3 +356,31 @@ terraform destroy -var-file="staging.tfvars"
 
 `destroy` supprime aussi le fichier `hosts.ini` de l'environnement, car c'est
 Terraform qui le génère. Le prochain `apply` le recrée.
+
+## 12. Bonus réalisés
+
+Nous avons choisi des bonus simples et utiles au quotidien.
+
+**Script de déploiement.** `deploy.sh` vérifie le nom de l'environnement,
+choisit le bon workspace Terraform, puis enchaîne `terraform apply` et
+`ansible-playbook`. Terraform demande toujours une confirmation avant d'agir :
+
+```bash
+./deploy.sh staging
+```
+
+**Sauvegarde quotidienne.** Le rôle `backup` planifie un `mysqldump` chaque
+nuit à 2 h 30 sur db1, dans `/var/backups/orion`, et garde 7 jours. Le mot de
+passe n'est pas écrit dans le script : il est lu dans `/root/.my.cnf`, réservé
+à root. Variables : `backup_hour`, `backup_minute`, `backup_retention_days`.
+
+Pour restaurer une sauvegarde, sur db1 :
+
+```bash
+sudo sh -c 'zcat /var/backups/orion/NOM_DU_FICHIER.sql.gz | mariadb orion_staging'
+```
+
+**Test de panne.** Nous avons arrêté Nginx sur web1. Après quelques secondes,
+HAProxy l'a retiré grâce au contrôle de santé `/health.php`, et web2 a
+continué à répondre : le site n'a pas été coupé. En relançant le playbook avec
+`--tags web`, Ansible a redémarré Nginx, seule tâche en `changed`.
