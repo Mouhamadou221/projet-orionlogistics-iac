@@ -1,0 +1,5 @@
+---
+- name: Recharger PHP pour l'application
+  ansible.builtin.service:
+    name: "{{ app_php_service }}"
+    state: reloaded

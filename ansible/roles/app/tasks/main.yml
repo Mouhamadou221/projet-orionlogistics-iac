@@ -1,0 +1,33 @@
+---
+- name: Créer les dossiers de l'application
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: www-data
+    mode: "0750"
+  with_items:
+    - "{{ app_root }}"
+    - "{{ app_root }}/public"
+
+- name: Déployer les fichiers de l'application
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ app_root }}/public/{{ item }}"
+    owner: root
+    group: www-data
+    mode: "0640"
+  with_items:
+    - index.php
+    - health.php
+  notify: Recharger PHP pour l'application
+
+- name: Générer la configuration (connexion à la base)
+  ansible.builtin.template:
+    src: config.php.j2
+    dest: "{{ app_root }}/config.php"
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
+  notify: Recharger PHP pour l'application

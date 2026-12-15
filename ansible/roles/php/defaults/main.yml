@@ -1,0 +1,7 @@
+---
+php_version: "8.1"
+php_packages:
+  - "php{{ php_version }}-fpm"
+  - "php{{ php_version }}-mysql"
+php_memory_limit: 128M
+php_timezone: Europe/Paris

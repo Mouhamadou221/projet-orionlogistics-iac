@@ -1,0 +1,41 @@
+---
+- name: Installer Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Générer le virtual host
+  ansible.builtin.template:
+    src: orion.conf.j2
+    dest: /etc/nginx/sites-available/orion.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recharger Nginx
+
+- name: Activer le virtual host
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/orion.conf
+    dest: /etc/nginx/sites-enabled/orion.conf
+    state: link
+  notify: Recharger Nginx
+
+- name: Supprimer le site par défaut
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Recharger Nginx
+
+- name: Démarrer et activer Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Ouvrir le port web pour le répartiteur de charge uniquement
+  community.general.ufw:
+    rule: allow
+    port: "{{ nginx_port | string }}"
+    proto: tcp
+    from_ip: "{{ hostvars[item].ansible_host }}"
+  with_items: "{{ groups['lb'] }}"

@@ -1,0 +1,20 @@
+---
+- name: Installer PHP-FPM et les extensions
+  ansible.builtin.apt:
+    name: "{{ php_packages }}"
+    state: present
+
+- name: Déposer les réglages PHP
+  ansible.builtin.template:
+    src: 99-orion.ini.j2
+    dest: /etc/php/{{ php_version }}/fpm/conf.d/99-orion.ini
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Redémarrer PHP-FPM
+
+- name: Démarrer et activer PHP-FPM
+  ansible.builtin.service:
+    name: php{{ php_version }}-fpm
+    state: started
+    enabled: true

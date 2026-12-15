@@ -1,0 +1,8 @@
+---
+app_root: /var/www/orion
+app_environment: "{{ env_name }}"
+app_db_host: "{{ hostvars[groups['db'][0]].ansible_host }}"
+app_db_name: "{{ db_name }}"
+app_db_user: "{{ db_user }}"
+app_db_password: "{{ db_password }}"
+app_php_service: php8.1-fpm

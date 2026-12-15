@@ -12,3 +12,14 @@
   roles:
     - role: mariadb
       tags: [mariadb, db]
+
+- name: Installer les serveurs web et l'application
+  hosts: web
+  become: true
+  roles:
+    - role: php
+      tags: [php, web]
+    - role: nginx
+      tags: [nginx, web]
+    - role: app
+      tags: [app, web]

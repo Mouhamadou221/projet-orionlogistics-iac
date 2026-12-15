@@ -203,3 +203,6 @@ et relancé séparément. Tous suivent la structure standard (`tasks`,
 | --- | --- | --- | --- |
 | common | tous | Mise à jour, fuseau horaire, utilisateur d'administration, pare-feu UFW, durcissement SSH | `common_timezone`, `common_admin_user` |
 | mariadb | db | Installation, écoute sur l'adresse interne, base, utilisateur limité aux serveurs web, import des colis | `mariadb_bind_address`, `db_name`, `db_user` |
+| php | web | Installation de PHP-FPM 8.1 et de `php-mysql`, réglages PHP | `php_version`, `php_packages`, `php_memory_limit` |
+| nginx | web | Installation, virtual host, suppression du site par défaut, port 80 ouvert à lb1 seulement | `nginx_port`, `nginx_document_root` |
+| app | web | Fichiers PHP et `config.php` avec les identifiants de la base | `app_root`, `app_environment`, `app_db_host` |
