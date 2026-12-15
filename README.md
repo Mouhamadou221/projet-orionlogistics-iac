@@ -384,3 +384,58 @@ sudo sh -c 'zcat /var/backups/orion/NOM_DU_FICHIER.sql.gz | mariadb orion_stagin
 HAProxy l'a retiré grâce au contrôle de santé `/health.php`, et web2 a
 continué à répondre : le site n'a pas été coupé. En relançant le playbook avec
 `--tags web`, Ansible a redémarré Nginx, seule tâche en `changed`.
+
+## 13. Difficultés rencontrées et solutions
+
+| Difficulté | Notre solution |
+| --- | --- |
+| Ansible ne s'installe pas sous Windows | Le poste Windows utilise WSL comme poste de contrôle, et Terraform pilote VirtualBox avec `VBoxManage.exe` |
+| Le même code devait tourner sous WSL et sous Linux, avec des chemins différents (`C:\...` et `/home/...`) | `common.sh` détecte WSL avec `/proc/version` et traduit les chemins avec `host_join` et `host_path` |
+| Sous Linux, VirtualBox ne démarrait pas : avec Secure Boot, le noyau refusait ses modules non signés | La clé MOK a été enregistrée dans le firmware (`mokutil --import`, puis « Enroll MOK » au redémarrage). `vboxconfig` signe maintenant les modules automatiquement |
+| Sous Linux, le réseau privé hôte n'existe pas par défaut | Création de `vboxnet0` en 192.168.56.1 avec `VBoxManage hostonlyif`, documentée dans les prérequis |
+| Ansible affichait un avertissement, car un hôte et un groupe avaient le même nom | Les machines s'appellent `lb1` et `db1`, et les groupes `lb` et `db` |
+| L'import SQL échouait au deuxième lancement, car la table existait déjà | Le fichier SQL utilise `IF NOT EXISTS` et `INSERT IGNORE`, il peut être relancé sans danger |
+| Après la réparation d'un serveur, HAProxy ne le remettait pas tout de suite en service | C'est le comportement voulu : HAProxy attend plusieurs contrôles de santé réussis avant de renvoyer du trafic |
+
+## 14. Limites et améliorations possibles
+
+- lb1 et db1 sont uniques : si l'un des deux tombe, le site est coupé. On
+  pourrait doubler le répartiteur avec keepalived et répliquer la base.
+- Quand on retire un serveur web, son utilisateur de base et sa règle de
+  pare-feu restent sur db1. Le rôle ajoute des accès, mais n'en supprime pas.
+- Terraform ne détecte pas une VM supprimée à la main dans VirtualBox. Il faut
+  alors la recréer avec `-replace`.
+- Le site est en HTTP. En production réelle, il faudrait du HTTPS.
+- Les serveurs web sont mis à jour en même temps. L'option `serial` d'Ansible
+  permettrait de les traiter un par un, sans interruption.
+- Les sauvegardes restent sur db1. Il faudrait aussi les copier sur une autre
+  machine.
+
+## 15. Preuves de fonctionnement
+
+| Preuve | Fichier |
+| --- | --- |
+| Résultat de `terraform apply` | `docs/01-terraform-apply.png` |
+| Second PLAY RECAP avec `changed=0` | `docs/02-play-recap-changed-0.png` |
+| Page servie par web1, puis par web2 | `docs/03-page-web1.png`, `docs/04-page-web2.png` |
+| Statistiques HAProxy | `docs/05-haproxy-stats.png` |
+| Résultat d'`ansible-lint` | `docs/06-ansible-lint.png` |
+| Ajout de web3 | `docs/07-ajout-web3.png` |
+| Environnement de production | `docs/08-production.png` |
+
+## 16. Sources
+
+- Documentation d'Ansible : https://docs.ansible.com
+- Bonnes pratiques Ansible : https://docs.ansible.com/ansible/latest/tips_tricks/ansible_tips_tricks.html
+- Ansible Vault : https://docs.ansible.com/ansible/latest/vault_guide/index.html
+- Documentation de Terraform : https://developer.hashicorp.com/terraform/docs
+- Provider terra-farm/virtualbox (étudié, non retenu) : https://github.com/terra-farm/terraform-provider-virtualbox
+- Provider dmacvicar/libvirt (étudié, non retenu) : https://github.com/dmacvicar/terraform-provider-libvirt
+- Documentation de HAProxy : https://docs.haproxy.org
+- Documentation de cloud-init (source NoCloud) : https://cloudinit.readthedocs.io
+- Manuel de VirtualBox (`VBoxManage`) : https://www.virtualbox.org/manual/
+- Images cloud Ubuntu : https://cloud-images.ubuntu.com
+- Assistant IA (Claude) : aide à l'écriture du code et de la documentation,
+  et au diagnostic des erreurs. Nous avons relu, testé et adapté l'ensemble.
+
+Nous n'avons utilisé aucun rôle externe d'Ansible Galaxy.
