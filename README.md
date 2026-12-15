@@ -1,7 +1,7 @@
 # OrionLogistics : infrastructure as code
 
 Projet de fin de module Ansible et Terraform, réalisé en binôme par
-Mouhamadou N'DIAYE et NOM_DU_BINOME.
+Mouhamadou N'DIAYE et Lucas TILLOU.
 
 ## 1. Présentation
 
@@ -84,4 +84,91 @@ par `apt` sur Ubuntu 22.04 est trop ancienne :
 python3 -m venv ~/venv-orion
 source ~/venv-orion/bin/activate
 pip install -r ansible/requirements.txt
+```
+
+## 4. Choix du provider Terraform
+
+Avant de choisir, nous avons comparé trois solutions :
+
+| Solution | Avantage | Pourquoi nous ne l'avons pas retenue |
+| --- | --- | --- |
+| `terra-farm/virtualbox` | Provider dédié à VirtualBox | Il est annoncé comme expérimental et cherche des mainteneurs |
+| `dmacvicar/libvirt` | Provider complet pour KVM | KVM n'existe pas sous Windows, or l'un de nous travaille sous Windows |
+| `bpg/proxmox` | Provider complet | Nous n'avons pas de serveur Proxmox |
+
+VirtualBox est le seul hyperviseur disponible sur nos deux postes. Nous avons
+utilisé deux éléments officiels :
+- la ressource `terraform_data`, intégrée à Terraform, qui lance un script
+  appelant `VBoxManage`, la commande officielle de VirtualBox ;
+- le provider `hashicorp/local`, qui génère l'inventaire Ansible.
+
+Ce choix nous permet de fixer les adresses IP et d'injecter la clé SSH avec
+cloud-init. Les commandes `plan`, `apply` et `destroy` fonctionnent
+normalement, sous WSL comme sous Linux.
+
+**Limite de ce choix :** Terraform connaît les VM qu'il a créées, mais il ne
+détecte pas une VM modifiée ou supprimée à la main dans VirtualBox. Dans ce
+cas, il faut demander sa recréation :
+
+```bash
+terraform apply -var-file="staging.tfvars" -replace='terraform_data.vm["web1"]'
+```
+
+## 5. Adaptations
+
+- **Nombre de machines : aucune réduction.** Nous respectons les quantités du
+  sujet, 4 VM en staging et 5 en production. Avec moins de mémoire, on peut
+  allumer un seul environnement à la fois, car chacun a son fichier
+  `.tfvars`, son workspace Terraform et son inventaire.
+- **Deux systèmes différents.** Le même code tourne sous Windows (WSL) et
+  sous Linux. Le script `common.sh` choisit le chemin des VM :
+  `/mnt/c/orion-vms` sous WSL, `~/orion-vms` sous Linux. On peut le changer
+  avec la variable d'environnement `ORION_VM_ROOT`.
+
+## 6. Créer les machines virtuelles
+
+Cloner le projet :
+
+```bash
+git clone https://github.com/Mouhamadou221/projet-orionlogistics-iac.git
+cd projet-orionlogistics-iac
+```
+
+Préparer l'image de base Ubuntu 22.04, une seule fois. Le script télécharge
+l'image officielle et vérifie son empreinte SHA-256 :
+
+```bash
+bash terraform/scripts/prepare_image.sh
+```
+
+Créer les VM de staging :
+
+```bash
+cd terraform
+terraform init
+terraform workspace select -or-create staging
+terraform plan -var-file="staging.tfvars"
+terraform apply -var-file="staging.tfvars"
+```
+
+Nous utilisons un workspace par environnement pour séparer les fichiers
+d'état. Sans cela, déployer la production remplacerait staging. Une condition
+dans `main.tf` bloque la commande si le workspace ne correspond pas au
+fichier `.tfvars`.
+
+![Résultat de terraform apply](docs/01-terraform-apply.png)
+
+Vérifier l'inventaire généré et la connexion aux machines :
+
+```bash
+cd ../ansible
+cat inventories/staging/hosts.ini
+ansible all -i inventories/staging/hosts.ini -m ping --ask-vault-pass
+```
+
+Éteindre ou rallumer les VM sans les détruire, depuis la racine du projet :
+
+```bash
+bash terraform/scripts/power.sh staging stop
+bash terraform/scripts/power.sh staging start
 ```

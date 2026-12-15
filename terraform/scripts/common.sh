@@ -33,3 +33,7 @@ host_join() {
 host_path() {
   if [ "$ORION_WSL" = 1 ]; then wslpath -w "$1"; else readlink -f "$1"; fi
 }
+
+# Valeurs par défaut quand Terraform laisse vm_dir ou base_disk vides.
+VM_DIR="${VM_DIR:-$ORION_VM_ROOT}"
+BASE_DISK="${BASE_DISK:-$ORION_VM_ROOT/base/jammy.vdi}"
