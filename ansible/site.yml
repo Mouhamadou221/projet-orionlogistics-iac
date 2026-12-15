@@ -30,3 +30,7 @@
   roles:
     - role: haproxy
       tags: [haproxy, lb]
+
+- name: Vérifier le déploiement
+  ansible.builtin.import_playbook: verify.yml
+  tags: [verify]

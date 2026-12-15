@@ -233,3 +233,77 @@ Chaque rôle ouvre uniquement le port dont il a besoin :
 ![Page servie par web1](docs/03-page-web1.png)
 ![Page servie par web2](docs/04-page-web2.png)
 ![Statistiques HAProxy](docs/05-haproxy-stats.png)
+
+## 9. Bonnes pratiques Ansible appliquées
+
+Nous nous sommes appuyés sur la page de conseils de la documentation
+officielle, citée dans le sujet.
+
+| Bonne pratique | Ce que nous avons fait |
+| --- | --- |
+| Rester simple | Un rôle par service, pas de fonction avancée inutile |
+| Versionner le projet | Un commit par étape, avec un message qui explique le changement |
+| Nommer les plays et les tâches | Chaque tâche a un nom qui décrit son but |
+| Écrire `state` explicitement | `present`, `started` ou `absent` est indiqué quand le module le permet |
+| Utiliser les noms complets des modules | `ansible.builtin.apt`, `community.general.ufw`, etc. |
+| Commenter ce qui n'est pas évident | Commentaires dans les variables, les templates et les scripts |
+| Grouper les machines par fonction | Groupes `lb`, `web` et `db` |
+| Séparer staging et production | Un inventaire et des variables par environnement |
+| Garder visibles les variables chiffrées | Préfixe `vault_` et renvoi depuis un fichier lisible |
+| Tester en staging d'abord | `--syntax-check`, `ansible-lint`, puis staging avant production |
+
+Nous avons aussi respecté les exigences du sujet :
+- **Ni `shell` ni `command`.** Nous utilisons uniquement des modules Ansible.
+- **Handlers.** Un service redémarre seulement si sa configuration a changé.
+- **Valeurs par défaut** dans `defaults/main.yml`. Les valeurs propres à un
+  environnement sont dans `group_vars/`, jamais en dur dans un rôle.
+- **`validate`** sur les fichiers sensibles (sudo, SSH, HAProxy) : Ansible
+  teste le fichier avant de l'installer.
+- **`no_log`** sur les tâches qui manipulent un mot de passe.
+
+`ansible-lint` passe sans erreur ni avertissement avec le profil
+`production`, le plus strict :
+
+![Résultat d'ansible-lint](docs/06-ansible-lint.png)
+
+## 10. Déployer et vérifier
+
+Depuis le dossier `ansible` :
+
+```bash
+ansible-playbook -i inventories/staging/hosts.ini site.yml --ask-vault-pass
+```
+
+L'ordre est celui du sujet : `common` partout, puis la base, puis les
+serveurs web, puis le répartiteur. La base passe avant les serveurs web, car
+l'application en a besoin pour fonctionner.
+
+Le playbook se termine par `verify.yml`, qui contrôle avec `uri` et `assert`
+que :
+- le répartiteur répond avec le code 200 ;
+- chaque serveur web répond ;
+- la page affiche bien les colis de la base.
+
+Ouvrir ensuite http://192.168.56.10 et rafraîchir : le nom du serveur web
+change. Les statistiques HAProxy sont sur http://192.168.56.10:8404/stats
+(utilisateur `admin`).
+
+Les tags permettent de lancer une seule partie (`common`, `mariadb`, `php`,
+`nginx`, `app`, `haproxy`, `db`, `web`, `lb`, `verify`) :
+
+```bash
+ansible-playbook -i inventories/staging/hosts.ini site.yml --ask-vault-pass --tags nginx
+```
+
+Contrôler le code :
+
+```bash
+ansible-playbook -i inventories/staging/hosts.ini site.yml --syntax-check
+ansible-lint
+```
+
+**Idempotence.** Nous avons lancé le playbook deux fois de suite. La deuxième
+fois, `changed=0` sur toutes les machines : Ansible ne modifie que ce qui
+n'est pas conforme.
+
+![Second PLAY RECAP](docs/02-play-recap-changed-0.png)

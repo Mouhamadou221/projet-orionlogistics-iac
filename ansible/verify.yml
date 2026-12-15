@@ -1,0 +1,25 @@
+---
+- name: Vérifier le déploiement
+  hosts: lb
+  gather_facts: false
+  tasks:
+    - name: Vérifier que le répartiteur répond avec le code 200
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}/"
+        status_code: 200
+        return_content: true
+      register: verify_page
+
+    - name: Vérifier que chaque serveur web répond
+      ansible.builtin.uri:
+        url: "http://{{ hostvars[item].ansible_host }}/"
+        status_code: 200
+      with_items: "{{ groups['web'] }}"
+
+    - name: Vérifier que la page affiche l'environnement et les colis de la base
+      ansible.builtin.assert:
+        that:
+          - env_name in verify_page.content
+          - "'ORN-0001' in verify_page.content"
+        success_msg: La page affiche bien les données de la base
+        fail_msg: La page ne contient pas les données attendues
