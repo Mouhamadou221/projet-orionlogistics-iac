@@ -1,0 +1,22 @@
+# Terraform : état (peut contenir des secrets), cache et plans
+*.tfstate
+*.tfstate.*
+terraform.tfstate.d/
+.terraform/
+*.tfplan
+crash.log
+
+# Ansible : mot de passe du Vault et fichiers temporaires
+.vault_pass
+*.retry
+.ansible/
+
+# Clés privées
+id_*
+*.pem
+*.key
+
+# Environnement Python et éditeur
+venv/
+__pycache__/
+.vscode/
