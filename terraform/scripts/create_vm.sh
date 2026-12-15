@@ -5,7 +5,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/common.sh"
 
 # Repartir d'une situation propre si une création précédente a échoué.
-flock /tmp/orion-vbox.lock bash "$here/destroy_vm.sh"
+flock -o /tmp/orion-vbox.lock bash "$here/destroy_vm.sh"
 
 [ -f "$BASE_DISK" ] || { echo "Image absente : lancer scripts/prepare_image.sh"; exit 1; }
 

@@ -395,6 +395,7 @@ continué à répondre : le site n'a pas été coupé. En relançant le playbook
 | Sous Linux, le réseau privé hôte n'existe pas par défaut | Création de `vboxnet0` en 192.168.56.1 avec `VBoxManage hostonlyif`, documentée dans les prérequis |
 | Ansible affichait un avertissement, car un hôte et un groupe avaient le même nom | Les machines s'appellent `lb1` et `db1`, et les groupes `lb` et `db` |
 | L'import SQL échouait au deuxième lancement, car la table existait déjà | Le fichier SQL utilise `IF NOT EXISTS` et `INSERT IGNORE`, il peut être relancé sans danger |
+| Les VM restaient bloquées à la création : le service VBoxSVC, démarré sous le verrou `flock`, en héritait et ne le relâchait jamais | `flock -o` garde le verrou dans `flock` sans le transmettre aux processus enfants |
 | Après la réparation d'un serveur, HAProxy ne le remettait pas tout de suite en service | C'est le comportement voulu : HAProxy attend plusieurs contrôles de santé réussis avant de renvoyer du trafic |
 
 ## 14. Limites et améliorations possibles
