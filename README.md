@@ -307,3 +307,52 @@ fois, `changed=0` sur toutes les machines : Ansible ne modifie que ce qui
 n'est pas conforme.
 
 ![Second PLAY RECAP](docs/02-play-recap-changed-0.png)
+
+## 11. Ajouter un serveur, changer d'environnement, détruire
+
+**Ajouter un serveur web.** Nous modifions uniquement `web_count` dans
+`terraform/staging.tfvars`, puis nous relançons les deux outils :
+
+```bash
+cd terraform
+terraform apply -var-file="staging.tfvars"
+cd ../ansible
+ansible-playbook -i inventories/staging/hosts.ini site.yml --ask-vault-pass
+```
+
+Terraform crée web3 et l'ajoute à l'inventaire. Ansible l'installe,
+l'autorise sur la base, l'ajoute à HAProxy et le teste dans `verify.yml`.
+Aucun autre fichier n'est modifié.
+
+![Ajout de web3](docs/07-ajout-web3.png)
+
+**Retirer un serveur.** En repassant `web_count` à 2, Terraform supprime web3
+et HAProxy le retire de sa liste, car son template est régénéré à chaque
+passage. En revanche, l'utilisateur de la base et la règle de pare-feu de
+web3 restent sur db1 : le rôle `mariadb` ajoute des accès mais n'en retire
+pas (voir les limites).
+
+**Déployer la production.** Le code est le même, seuls le fichier `.tfvars`
+et l'inventaire changent. Les deux environnements peuvent tourner en même
+temps, car chacun a son propre workspace Terraform et ses propres adresses :
+
+```bash
+cd terraform
+terraform workspace select -or-create production
+terraform apply -var-file="production.tfvars"
+cd ../ansible
+ansible-playbook -i inventories/production/hosts.ini site.yml --ask-vault-pass
+```
+
+![Environnement de production](docs/08-production.png)
+
+**Détruire un environnement :**
+
+```bash
+cd terraform
+terraform workspace select staging
+terraform destroy -var-file="staging.tfvars"
+```
+
+`destroy` supprime aussi le fichier `hosts.ini` de l'environnement, car c'est
+Terraform qui le génère. Le prochain `apply` le recrée.
