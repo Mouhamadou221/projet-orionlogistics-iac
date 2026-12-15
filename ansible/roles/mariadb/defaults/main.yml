@@ -1,0 +1,4 @@
+---
+# MariaDB écoute sur l'adresse interne du serveur, lue dans l'inventaire.
+mariadb_bind_address: "{{ ansible_host }}"
+mariadb_socket: /run/mysqld/mysqld.sock

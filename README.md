@@ -202,3 +202,4 @@ et relancé séparément. Tous suivent la structure standard (`tasks`,
 | Rôle | Groupe | Ce qu'il fait | Variables principales |
 | --- | --- | --- | --- |
 | common | tous | Mise à jour, fuseau horaire, utilisateur d'administration, pare-feu UFW, durcissement SSH | `common_timezone`, `common_admin_user` |
+| mariadb | db | Installation, écoute sur l'adresse interne, base, utilisateur limité aux serveurs web, import des colis | `mariadb_bind_address`, `db_name`, `db_user` |
