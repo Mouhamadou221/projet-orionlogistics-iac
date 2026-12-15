@@ -172,3 +172,23 @@ ansible all -i inventories/staging/hosts.ini -m ping --ask-vault-pass
 bash terraform/scripts/power.sh staging stop
 bash terraform/scripts/power.sh staging start
 ```
+
+## 7. Configurer les secrets
+
+Tous les mots de passe sont dans un fichier `vault.yml` chiffré avec Ansible
+Vault. Il y en a un par environnement, avec des mots de passe différents.
+
+Nous avons suivi la convention du sujet : `db_password`, lisible dans
+`group_vars/all/main.yml`, renvoie vers `vault_db_password`, chiffrée dans
+`group_vars/all/vault.yml`. On voit ainsi quelles variables existent sans
+avoir à déchiffrer le fichier.
+
+Le mot de passe du Vault n'est pas dans le dépôt, il est transmis séparément.
+Sans lui, il faut recréer le fichier en suivant le modèle
+`docs/vault.example.yml` :
+
+```bash
+cd ansible
+rm inventories/staging/group_vars/all/vault.yml
+ansible-vault create inventories/staging/group_vars/all/vault.yml
+```

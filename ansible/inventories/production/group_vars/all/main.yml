@@ -1,0 +1,10 @@
+---
+# Variables propres à l'environnement production (fichier non chiffré).
+env_name: production
+db_name: orion_production
+db_user: orion_app
+
+# Les secrets viennent du fichier chiffré vault.yml.
+db_root_password: "{{ vault_db_root_password }}"
+db_password: "{{ vault_db_password }}"
+haproxy_stats_password: "{{ vault_haproxy_stats_password }}"

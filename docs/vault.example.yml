@@ -1,0 +1,5 @@
+---
+# Modèle du fichier chiffré vault.yml. Ne jamais mettre de vrai mot de passe ici.
+vault_db_root_password: "a_remplacer"
+vault_db_password: "a_remplacer"
+vault_haproxy_stats_password: "a_remplacer"

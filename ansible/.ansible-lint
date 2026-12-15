@@ -1,0 +1,6 @@
+---
+profile: production
+exclude_paths:
+  - .ansible/
+  - inventories/staging/group_vars/all/vault.yml
+  - inventories/production/group_vars/all/vault.yml
