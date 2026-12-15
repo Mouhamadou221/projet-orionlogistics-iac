@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: Mouhamadou N'DIAYE et Lucas TILLOU
+  description: Configuration commune à tous les serveurs OrionLogistics
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+dependencies: []

@@ -1,0 +1,4 @@
+---
+common_timezone: Europe/Paris
+common_admin_user: orionadmin
+common_admin_public_key: "{{ lookup('file', '~/.ssh/id_ed25519_orion.pub') }}"

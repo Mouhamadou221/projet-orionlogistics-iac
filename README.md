@@ -192,3 +192,13 @@ cd ansible
 rm inventories/staging/group_vars/all/vault.yml
 ansible-vault create inventories/staging/group_vars/all/vault.yml
 ```
+
+## 8. Les rôles Ansible
+
+Nous avons créé un rôle par service. Chaque rôle peut ainsi être relu, testé
+et relancé séparément. Tous suivent la structure standard (`tasks`,
+`handlers`, `templates`, `defaults`, `meta`).
+
+| Rôle | Groupe | Ce qu'il fait | Variables principales |
+| --- | --- | --- | --- |
+| common | tous | Mise à jour, fuseau horaire, utilisateur d'administration, pare-feu UFW, durcissement SSH | `common_timezone`, `common_admin_user` |
