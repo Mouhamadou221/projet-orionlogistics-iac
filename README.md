@@ -206,3 +206,30 @@ et relancé séparément. Tous suivent la structure standard (`tasks`,
 | php | web | Installation de PHP-FPM 8.1 et de `php-mysql`, réglages PHP | `php_version`, `php_packages`, `php_memory_limit` |
 | nginx | web | Installation, virtual host, suppression du site par défaut, port 80 ouvert à lb1 seulement | `nginx_port`, `nginx_document_root` |
 | app | web | Fichiers PHP et `config.php` avec les identifiants de la base | `app_root`, `app_environment`, `app_db_host` |
+| haproxy | lb | Répartition de charge vers tout le groupe web, contrôle de santé, page de statistiques protégée | `haproxy_stats_port`, `haproxy_stats_user`, `haproxy_web_port` |
+
+Quelques choix que nous voulons expliquer :
+- **common** autorise SSH avant d'activer le pare-feu. Dans l'autre sens,
+  Ansible perdrait la connexion.
+- **common** et **haproxy** utilisent `validate` : les fichiers sudo, SSH et
+  HAProxy sont testés avant d'être installés.
+- **mariadb** importe un fichier SQL que l'on peut relancer sans danger,
+  grâce à `IF NOT EXISTS` et `INSERT IGNORE`.
+- **app** place `config.php` en dehors du dossier public, pour que Nginx ne
+  puisse pas l'envoyer à un visiteur.
+- **haproxy** construit sa liste de serveurs avec une boucle sur le groupe
+  `web` de l'inventaire. Aucune adresse n'est écrite à la main.
+
+Chaque rôle ouvre uniquement le port dont il a besoin :
+
+| Serveur | Port | Autorisé depuis |
+| --- | --- | --- |
+| tous | 22 | partout, avec une clé SSH uniquement |
+| lb1 | 80 | partout |
+| lb1 | 8404 (statistiques) | partout, avec un mot de passe |
+| web | 80 | lb1 uniquement |
+| db1 | 3306 | serveurs web uniquement |
+
+![Page servie par web1](docs/03-page-web1.png)
+![Page servie par web2](docs/04-page-web2.png)
+![Statistiques HAProxy](docs/05-haproxy-stats.png)

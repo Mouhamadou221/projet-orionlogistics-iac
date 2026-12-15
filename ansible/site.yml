@@ -23,3 +23,10 @@
       tags: [nginx, web]
     - role: app
       tags: [app, web]
+
+- name: Installer le répartiteur de charge
+  hosts: lb
+  become: true
+  roles:
+    - role: haproxy
+      tags: [haproxy, lb]

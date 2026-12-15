@@ -1,0 +1,34 @@
+---
+- name: Installer HAProxy
+  ansible.builtin.apt:
+    name: haproxy
+    state: present
+
+# validate : HAProxy vérifie la configuration avant qu'elle soit installée.
+- name: Générer la configuration HAProxy
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: /etc/haproxy/haproxy.cfg
+    owner: root
+    group: haproxy
+    mode: "0640"
+    validate: haproxy -c -f %s
+  notify: Recharger HAProxy
+
+- name: Démarrer et activer HAProxy
+  ansible.builtin.service:
+    name: haproxy
+    state: started
+    enabled: true
+
+- name: Ouvrir le port HTTP
+  community.general.ufw:
+    rule: allow
+    port: "80"
+    proto: tcp
+
+- name: Ouvrir le port de la page de statistiques
+  community.general.ufw:
+    rule: allow
+    port: "{{ haproxy_stats_port | string }}"
+    proto: tcp

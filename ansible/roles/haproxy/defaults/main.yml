@@ -1,0 +1,4 @@
+---
+haproxy_stats_port: 8404
+haproxy_stats_user: admin
+haproxy_web_port: 80

@@ -1,0 +1,35 @@
+# {{ ansible_managed }}
+global
+    log /dev/log local0
+    chroot /var/lib/haproxy
+    user haproxy
+    group haproxy
+    daemon
+
+defaults
+    log global
+    mode http
+    option httplog
+    option forwardfor
+    timeout connect 5s
+    timeout client 30s
+    timeout server 30s
+
+frontend web_public
+    bind *:80
+    default_backend serveurs_web
+
+backend serveurs_web
+    balance roundrobin
+    option httpchk GET /health.php
+    http-check expect status 200
+{% for host in groups['web'] %}
+    server {{ host }} {{ hostvars[host].ansible_host }}:{{ haproxy_web_port }} check
+{% endfor %}
+
+listen statistiques
+    bind *:{{ haproxy_stats_port }}
+    stats enable
+    stats uri /stats
+    stats refresh 5s
+    stats auth {{ haproxy_stats_user }}:{{ haproxy_stats_password }}
